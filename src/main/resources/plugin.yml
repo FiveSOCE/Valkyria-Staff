@@ -13,12 +13,14 @@ commands:
     permission: mirastaff.use
   vanish:
     description: Toggle vanish
+    aliases: [v]
     permission: mirastaff.vanish
   freeze:
     description: Freeze or unfreeze a player
     permission: mirastaff.freeze
   inspect:
     description: Inspect a player's inventory
+    aliases: [staffinspect]
     permission: mirastaff.inspect
   staffchat:
     aliases: [sc]
