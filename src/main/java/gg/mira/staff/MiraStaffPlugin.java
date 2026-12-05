@@ -12,6 +12,8 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -105,11 +107,28 @@ public class MiraStaffPlugin extends JavaPlugin implements Listener, TabExecutor
         } else {
             staffMode.add(id);
             enabled = true;
-            msg(player, "&aStaff mode enabled. &7Use /vanish, /inspect, /freeze and /stafftp. Flight remains controlled by ValkyriaFly.");
+            msg(player, "&aStaff mode enabled. &7Use /vanish, /staffinspect, /freeze and /stafftp. Flight remains controlled by ValkyriaFly.");
         }
         emit(player, StaffStateChangeEvent.State.STAFF_MODE, enabled);
         audit(player, "STAFF_MODE", player.getUniqueId().toString(), Map.of("enabled", Boolean.toString(enabled)));
         return true;
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onStaffCommand(PlayerCommandPreprocessEvent event) {
+        String[] parts = event.getMessage().substring(1).trim().split("\\s+", 2);
+        String label = parts[0].toLowerCase(Locale.ROOT);
+        if (!Set.of("v", "vanish", "essentials:v", "essentials:vanish", "staffinspect").contains(label)) return;
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        if (label.equals("staffinspect")) {
+            if (!player.hasPermission("mirastaff.inspect")) { msg(player, "&cNo permission."); return; }
+            inspect(player, parts.length == 2 ? parts[1].split("\\s+") : new String[0]);
+            return;
+        }
+        if (!player.hasPermission("mirastaff.vanish")) { msg(player, "&cNo permission."); return; }
+        if (parts.length != 1) { msg(player, "&eUsage: /vanish"); return; }
+        toggleVanish(player);
     }
 
     private boolean toggleVanish(Player player) {
@@ -167,7 +186,7 @@ public class MiraStaffPlugin extends JavaPlugin implements Listener, TabExecutor
 
     private boolean inspect(Player staff, String[] args) {
         if (args.length < 1) {
-            msg(staff, "&eUsage: /inspect <player>");
+            msg(staff, "&eUsage: /staffinspect <player>");
             return true;
         }
         Player target = Bukkit.getPlayerExact(args[0]);
